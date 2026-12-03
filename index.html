@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sample Material Requests</title>
+</head>
+<body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a walkthrough for an R&D team
+   IDEA the real monday screens: each step animates, then waits for Next; you can also do it yourself: project item → form → requests board → back to the project
+   PICTURE one monday-style window that animates each step, with the caption beside it
+   COLOUR white surfaces on a light grey workspace, monday blue for actions, monday status colours on cells
+   TYPE Figtree for everything
+   LAYOUT laptop: steps column left, window right; under 900px the window first, then caption and dots */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7fb,#181b34);--surface:light-dark(#ffffff,#30324e);--ink:light-dark(#323338,#d5d8df);--sub:light-dark(#676879,#9699a6);--line:light-dark(#d0d4e4,#4b4e69);--soft:light-dark(#f5f6f8,#292b45);--hover:light-dark(#dcdfec,#3a3c5a);
+--blue:#0073ea;--blue-soft:light-dark(#cce5ff,#1f3b66);
+--req:#a25ddc;--ord:#fdab3d;--rec:#00c875;--sel:#037f4c;--not:#9699a6;--theory:#579bfc;--empty:#c4c4c4}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,Roboto,system-ui,sans-serif;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow-x:clip;margin:0}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(26px,3.6vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+h2{font-size:18px;margin:0 0 8px;font-weight:600}
+p{margin:0}
+.sub{color:var(--sub)}
+.lede{font-size:16px;max-width:70ch;margin-top:6px}
+.stage{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.steps{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:2px}
+.st{appearance:none;border:0;background:none;color:var(--ink);font:inherit;text-align:left;border-radius:6px;padding:9px 10px;cursor:pointer;display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start}
+.st:hover{background:var(--soft)}
+.st .n{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--sub);margin-top:1px}
+.st .t{font-weight:600;font-size:14px}
+.st .d{display:none;font-size:13.5px;color:var(--sub);margin-top:3px}
+.st .act{display:none;margin-top:6px;font-size:12.5px;color:var(--ink);background:var(--soft);border-radius:4px;padding:4px 7px}
+.st.on{background:var(--blue-soft)}
+.st.on .n{background:var(--blue);border-color:var(--blue);color:#fff}
+.st.on .d,.st.on .act{display:block}
+.st.done .n{background:var(--rec);border-color:var(--rec);color:#fff}
+.ctrl{display:flex;gap:6px;padding:8px 4px 2px;align-items:center;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:4px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;background:var(--blue);color:#fff;min-height:36px}
+.btn.sec{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.st:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.dots{display:none;gap:6px;justify-content:center;margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dot.on{background:var(--blue);width:20px;border-radius:4px}
+.win{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.06);display:grid;grid-template-columns:44px minmax(0,1fr)}
+.rail{background:var(--soft);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0}
+.rail i{width:22px;height:22px;border-radius:6px;background:var(--line);display:block}
+.rail i.b{background:var(--blue)}
+.main{display:flex;flex-direction:column;min-height:460px;position:relative;container-type:inline-size}
+.top{padding:12px 16px 0;border-bottom:1px solid var(--line)}
+.crumb{font-size:12.5px;color:var(--sub)}
+.bname{font-size:20px;font-weight:600;margin:2px 0 6px;letter-spacing:-.01em}
+.views{display:flex;gap:16px;font-size:13.5px}
+.views span{padding:6px 0;color:var(--sub)}
+.views span.on{color:var(--ink);border-bottom:2px solid var(--blue);font-weight:500}
+.body{padding:14px 16px;flex:1;position:relative;overflow:auto}
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:11px;font-weight:600;flex:none}
+.av.k{background:#e2445c}.av.l{background:#0086c0}
+.status{display:block;color:#fff;font-size:13px;font-weight:500;text-align:center;padding:6px 4px;background:var(--empty);transition:background .35s;white-space:nowrap;border-radius:0}
+.status[data-s=Requested]{background:var(--req)}
+.status[data-s=Ordered]{background:var(--ord)}
+.status[data-s=Received]{background:var(--rec)}
+.status[data-s=Selected]{background:var(--sel)}
+.status[data-s="Not selected"]{background:var(--not)}
+.status[data-s=Theory]{background:var(--theory)}
+.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+.tap{animation:tap .7s ease-out}
+@keyframes tap{0%{box-shadow:0 0 0 0 rgba(0,115,234,.6)}100%{box-shadow:0 0 0 12px rgba(0,115,234,0)}}
+.fields{display:grid;grid-template-columns:150px minmax(0,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.fields>div{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.fields>div:nth-last-child(-n+2){border-bottom:0}
+.fields .k{color:var(--sub);background:var(--soft);font-size:13px}
+.chipS{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:2px 10px 2px 8px;font-size:12.5px;color:#fff;font-weight:500;background:var(--empty);transition:background .35s}
+.chipS[data-s=Requested]{background:var(--req)}.chipS[data-s=Ordered]{background:var(--ord)}.chipS[data-s=Received]{background:var(--rec)}.chipS[data-s=Selected]{background:var(--sel)}.chipS[data-s="Not selected"]{background:var(--not)}
+.tchip{border:1px solid var(--line);border-radius:12px;padding:2px 10px;font-size:12.5px;background:var(--surface)}
+.tchip.new{border-color:var(--rec);animation:pop .5s ease-out;background:color-mix(in srgb,var(--rec) 14%,var(--surface))}
+.reqbtn{margin-top:12px}
+.empty{color:var(--sub);font-size:13px}
+.modal{position:absolute;inset:0;background:rgba(41,47,76,.45);display:grid;place-items:center;padding:12px;animation:fade .25s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dlg{background:var(--surface);border-radius:8px;width:min(560px,100%);padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);animation:rise .3s ease-out}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.dlg h3{margin:0 0 2px;font-size:17px;font-weight:600}
+.frow{display:grid;grid-template-columns:1fr 1.3fr .8fr;gap:6px;margin-top:6px}
+.fh{font-size:12px;color:var(--sub);font-weight:500;margin-top:10px}
+.in{border:1px solid var(--line);border-radius:4px;padding:6px 8px;font-size:13px;min-height:32px;background:var(--surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.in.ph{color:var(--sub)}
+.in.cur::after{content:"";display:inline-block;width:1px;height:14px;background:var(--ink);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.dlg .foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap}
+.tbl{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:13.5px}
+.gname{color:var(--req);font-weight:600;font-size:15px;padding:0 0 6px}
+th{font-weight:500;color:var(--sub);font-size:12.5px;text-align:center;padding:6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-right:1px solid var(--line);background:var(--surface)}
+th:first-child{text-align:left;border-left:6px solid var(--req);border-top-left-radius:6px}
+td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;height:38px;text-align:center;white-space:nowrap}
+td:first-child{text-align:left;padding:0 10px;border-left:6px solid var(--req);font-weight:500}
+td.p{padding:0 8px}
+td a{color:var(--blue);text-decoration:none;font-size:13px}
+.lk{display:inline-block;background:var(--blue-soft);color:var(--ink);border-radius:4px;padding:1px 7px;font-size:12.5px}
+tr.in-row td{animation:slide .4s ease-out}
+@keyframes slide{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.addrow td{color:var(--sub);font-weight:400;font-size:13px;height:34px}
+@container (max-width:560px){.c-type,.c-proj{display:none}table{min-width:0}.fields{grid-template-columns:110px minmax(0,1fr)}.frow{grid-template-columns:1fr}.frow .in:nth-child(3){display:none}}
+.note{position:absolute;right:14px;bottom:14px;max-width:290px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 12px;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;animation:rise .35s ease-out}
+.note b{font-weight:600}
+.note .when{color:var(--sub);font-size:12px}
+.portal{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;background:var(--soft);animation:rise .35s ease-out}
+.portal .h{font-size:12.5px;color:var(--sub);font-weight:600;margin-bottom:6px}
+.portal ul{margin:0;padding-left:18px;font-size:13.5px}
+.portal .no{margin-top:6px;font-size:13px;color:var(--sel);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:3px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:1px 7px;background:var(--soft);color:var(--sub);margin-left:4px;vertical-align:1px}
+.small{font-size:13px;color:var(--sub)}
+.wtabs{display:flex;gap:2px;padding:8px 10px 0;background:var(--soft);border-bottom:1px solid var(--line);overflow-x:auto}
+.wtab{appearance:none;border:1px solid transparent;border-bottom:0;background:none;font:inherit;font-size:13px;color:var(--sub);padding:6px 12px;border-radius:6px 6px 0 0;cursor:pointer;white-space:nowrap}
+.wtab.on{background:var(--surface);border-color:var(--line);color:var(--ink);font-weight:500;margin-bottom:-1px}
+button.status{border:0;width:100%;font:inherit;font-size:13px;cursor:pointer;min-height:38px}
+.hl{outline:2px solid var(--blue);outline-offset:2px;animation:hl 1.3s ease-in-out infinite;position:relative;z-index:1}
+@keyframes hl{50%{outline-color:transparent}}
+.hint{border-top:1px solid var(--line);background:var(--blue-soft);padding:10px 14px;font-size:14px}
+.hint.play{background:var(--soft);color:var(--sub)}
+.hint.done{background:color-mix(in srgb,var(--rec) 18%,var(--surface))}
+.pickwrap{position:absolute;inset:0;background:rgba(41,47,76,.25);display:grid;place-items:center;padding:12px;animation:fade .2s}
+.picker{background:var(--surface);border-radius:8px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);width:min(300px,100%);animation:rise .25s ease-out}
+.picker .ph{font-size:13px;color:var(--sub);margin-bottom:8px}
+.pgrid{display:grid;gap:6px}
+.pgrid .status{border-radius:4px;font-size:13.5px;min-height:36px}
+.addth{appearance:none;border:1px dashed var(--blue);background:none;color:var(--blue);font:inherit;font-size:12.5px;border-radius:12px;padding:2px 10px;cursor:pointer}
+.dlg input,.dlg select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:6px 8px;width:100%;min-height:34px}
+.dlg input:focus,.dlg select:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+.frow{grid-template-columns:1fr 1.3fr .8fr 32px}
+.rm{appearance:none;border:1px solid var(--line);background:none;color:var(--sub);border-radius:4px;cursor:pointer;font-size:16px;min-height:34px}
+.linkbtn{appearance:none;border:0;background:none;color:var(--blue);font:inherit;font-size:13.5px;cursor:pointer;padding:4px 0}
+.err{color:#d83a52;font-size:13px;min-height:18px;margin-top:6px}
+.note{cursor:pointer;animation:none}
+.note.anim,.portal.anim{animation:rise .35s ease-out}
+.portal{animation:none}
+@container (max-width:560px){.frow{grid-template-columns:minmax(0,1fr) 32px;padding:8px;border:1px solid var(--line);border-radius:6px}.frow>input,.frow>select{grid-column:1}.frow>.rm{grid-column:2;grid-row:1}.frow.fh{display:none}}
+.opts2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.optc{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.optc h3{margin:0;font-size:17px;font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:2px 8px;color:#fff;background:var(--rec);margin-left:6px;vertical-align:2px}
+.mock{border:1px solid var(--line);border-radius:6px;background:var(--soft);padding:10px;font-size:13px;display:grid;gap:8px}
+.mrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);background:var(--surface);border-radius:4px;overflow:hidden}
+.mrow>span{padding:6px 8px;border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow>span:last-child{border-right:0}
+.mrow.h>span{color:var(--sub);font-size:12px;background:var(--surface)}
+.flink{color:var(--blue);font-weight:600}
+.arrow{color:var(--sub);font-size:12px;text-align:center}
+.mform{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px;display:grid;gap:6px}
+.mform .ttl{font-weight:600}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.slot span{border:1px solid var(--line);border-radius:4px;padding:4px 6px;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot span.f{color:var(--ink)}
+.hid{font-size:12px;color:var(--sub);border:1px dashed var(--line);border-radius:4px;padding:4px 6px}
+.mtabs{display:flex;gap:14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.mtabs span{padding:4px 0;color:var(--sub)}
+.mtabs span.on{color:var(--ink);border-bottom:2px solid var(--blue);font-weight:600}
+.mlist{display:grid;gap:5px}
+.mli{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+.mli .chipS{flex:none}
+.madd{color:var(--blue);font-weight:600;font-size:12.5px}
+.flow2{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px}
+.flow2 b{font-weight:600}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.5px}
+.pc h4{margin:0 0 4px;font-size:13px;color:var(--sub);font-weight:600}
+.pc ul{margin:0;padding-left:18px}
+.cmp{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.cmp table{min-width:520px;font-size:14px}
+.cmp th,.cmp td{text-align:left;padding:9px 12px;border:0;border-bottom:1px solid var(--line);white-space:normal;height:auto;font-weight:400}
+.cmp th{color:var(--sub);font-size:12.5px;font-weight:600;background:var(--soft)}
+.cmp th:first-child,.cmp td:first-child{border-left:0;width:30%}
+.cmp td:first-child{font-weight:500}
+.cmp tr:last-child td{border-bottom:0}
+@media (max-width:760px){.opts2{grid-template-columns:1fr}.pc{grid-template-columns:1fr}}
+.views button{appearance:none;border:0;background:none;font:inherit;font-size:13.5px;color:var(--sub);padding:6px 0;cursor:pointer;border-bottom:2px solid transparent}
+.views button.on{color:var(--ink);border-bottom-color:var(--blue);font-weight:500}
+.ctx{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--sub);padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sec-h{font-size:13px;font-weight:600;color:var(--sub);margin:12px 0 6px}
+.reqs{display:grid;gap:6px}
+.req{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--surface)}
+.req .nm{font-weight:500;flex:1}
+.req .ty{font-size:12px;color:var(--sub)}
+.inform{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--soft)}
+.inform h3{margin:0;font-size:15px;font-weight:600}
+@media (max-width:900px){.stage{grid-template-columns:1fr}.win{order:-1}.steps .st:not(.on){display:none}.dots{display:flex}.cols{grid-template-columns:1fr}}
+@media (max-width:520px){.win{grid-template-columns:1fr}.rail{display:none}.main{min-height:500px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<div class="wrap">
+  <header>
+    <h1>Sample material requests</h1>
+    <p class="lede">Request sample materials for a customer's order, without touching the formula record. Purchasing orders them, the requester tracks them, and only the one the customer picks goes into the formula.</p>
+    <p class="small" style="margin-top:6px">Each step plays a short animation, then waits for you to click <b>Next</b>. You can also click inside the window and do it yourself, following the blue hint.</p>
+  </header>
+
+  <div class="stage">
+    <div class="steps" id="steps" aria-label="Steps"></div>
+    <div class="win" aria-live="polite">
+      <div class="rail" aria-hidden="true"><i class="b"></i><i></i><i></i><i></i></div>
+      <div class="main" id="main"></div>
+    </div>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:12px" aria-labelledby="build-h">
+    <div>
+      <h2 id="build-h" style="font-size:22px;letter-spacing:-.01em">How the Samples tab is built</h2>
+      <p class="sub" style="max-width:72ch">A small custom monday app, added as a tab on R&amp;D Projects items (and Orders items if wanted).</p>
+    </div>
+    <div class="opts2">
+      <div class="optc">
+        <div class="mock" aria-hidden="true">
+          <div style="font-weight:600">Lip Oil – Example Co.</div>
+          <div class="mtabs"><span>Item details</span><span>Updates</span><span class="on">Samples</span></div>
+          <div class="mlist">
+            <div class="mli"><span>Peppermint flavor oil</span><span class="chipS" data-s="Received">Received</span></div>
+            <div class="mli"><span>Rose gold mica</span><span class="chipS" data-s="Ordered">Ordered</span></div>
+          </div>
+          <div class="mform">
+            <span class="ttl">New request</span>
+            <div class="slot"><span class="f">Strawberry flavor oil</span><span class="f">supplier.example/strawberry</span></div>
+            <div class="slot"><span class="f">Lemon flavor oil</span><span class="f">supplier.example/lemon</span></div>
+            <span class="madd">+ Add another material</span>
+          </div>
+        </div>
+      </div>
+      <div class="optc">
+        <ol class="flow2">
+          <li><b>Knows where it is.</b> Opened inside an item, the app reads that item's customer, project and Orders order, so nobody types them.</li>
+          <li><b>Shows the requests.</b> Lists this project's sample requests with live statuses from the Sample Material Requests board.</li>
+          <li><b>Sends new ones.</b> Any number of materials, each with a name and a buy link. Each one becomes a row on the board, connected to the project and order and assigned to Purchasing, who is notified.</li>
+          <li><b>After the pick.</b> The selected sample is marked, and the requester adds it to the formula record.</li>
+        </ol>
+        <div class="pc">
+          <div><h4>Why this way</h4><ul><li>Request and track without leaving the item</li><li>No limit on materials per request</li><li>Nothing extra added to the formula record</li></ul></div>
+          <div><h4>To keep in mind</h4><ul><li>Custom code: each change is a new app version to upload</li><li>Sending goes through a protected n8n webhook so no monday token sits in the browser</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <div class="card"><h2>New board</h2><p class="small" style="margin-bottom:6px">Sample Material Requests, one group per customer order</p>
+      <ul><li>Material (item name)</li><li>Owner: Purchasing</li><li>Status: Requested, Ordered, Received</li><li>Type: flavor oil, CO2 scent, mica…</li><li>Product link</li><li>R&amp;D project and Orders order (connected)</li><li>Requested by</li></ul></div>
+    <div class="card"><h2>On the project</h2><p class="small" style="margin-bottom:6px">R&amp;D Projects (and/or Orders)</p>
+      <ul><li>A Samples tab (small app) inside the item</li><li>Form: material name + link, several at once</li><li>Samples column shows each request and its status</li><li>Formula record stays as it is</li><li>Never shown on the customer portal</li></ul></div>
+    <div class="card"><h2>Automations</h2><p class="small" style="margin-bottom:6px">Run by themselves</p>
+      <ul><li>New request: assign Purchasing and notify them</li><li>Ordered: the requester sees it on the project</li><li>Received: notify the requester</li><li>Order linked later? Request still works from the project alone</li></ul></div>
+  </div>
+  <div class="cols" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+    <div class="card"><h2>Optional extras</h2>
+      <ul><li>Selected / Not selected after the customer picks<span class="tag">shown in step 5</span></li><li>Cost field and a price limit that needs approval</li><li>Needed-by date</li><li>Log received samples in raw materials inventory</li></ul></div>
+    <div class="card"><h2>To confirm</h2>
+      <ul><li>Button on R&amp;D Projects, Orders, or both</li><li>Does Purchasing need approval to buy?</li><li>Who receives the samples?</li></ul></div>
+  </div>
+  <p class="small">Example data: Example Co., Lip Oil and the supplier links are made up.</p>
+</div>
+
+<script>
+{
+  const STEPS = [
+    {t:'The requester opens the Samples tab', d:'Inside the customer\'s R&D Projects item there is a Samples tab, a small app that lists this project\'s sample requests. The formula record is not touched.', a:'Who: the requester'},
+    {t:'One form, several materials', d:'A name and the link to buy it for each material, and + Add another material for more. Type is optional. The project and order are filled in by the tab.', a:'Then: Purchasing is assigned and notified'},
+    {t:'Purchasing orders', d:'Each material is a row on the Sample Material Requests board, under the customer\'s order. They set each one to Ordered.', a:'The requester sees it on the project right away'},
+    {t:'Samples arrive', d:'Purchasing sets Received when they come in.', a:'Automation: notify the requester'},
+    {t:'The customer picks', d:'Set the customer\'s choice to Selected. The others become Not selected and stay for reference.', a:'Optional extra'},
+    {t:'Only the pick goes in the formula', d:'The requester adds the chosen material to the formula record. Sample requests never appear on the customer portal.', a:'Clean formula record, nothing confusing for the customer'}
+  ];
+  const MATS = [
+    {n:'Strawberry flavor oil', l:'https://supplier.example/strawberry', t:'Flavor oil'},
+    {n:'Lemon flavor oil', l:'https://supplier.example/lemon', t:'Flavor oil'},
+    {n:'Vanilla CO2', l:'https://supplier.example/vanilla-co2', t:'CO2 scent'}
+  ];
+  const TYPES = ['','Flavor oil','CO2 scent','Fragrance oil','Mica / colorant','Other'];
+  const STATUSES = ['Requested','Ordered','Received','Selected','Not selected'];
+  const rank = s => ({Requested:0, Ordered:1, Received:2, Selected:3, 'Not selected':3}[s]);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const host = u => { try { return new URL(u).hostname; } catch(e){ return u; } };
+  const main = document.getElementById('main');
+  const stepsEl = document.getElementById('steps');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S, cur = 0, playing = false, token = 0, noteK = 0, shownNote = -1, portalShown = false;
+
+  function buildState(n){
+    const st = {view:'item', modal:false, draft:[{n:'',l:'',t:''}], err:'', rows:[], theory:['Lip oil base'], note:null, picker:null, pop:null};
+    const rows = s => MATS.map((m,i) => ({...m, s: typeof s === 'function' ? s(i) : s}));
+    if(n >= 1){ st.modal = true; }
+    if(n >= 2){ st.view = 'board'; st.rows = rows('Requested'); st.note = {who:'l', html:'<b>The requester</b> asked for 3 samples for <b>Example Co.</b> You were assigned.', k:++noteK}; }
+    if(n >= 3){ st.rows = rows('Ordered'); st.note = null; }
+    if(n >= 4){ st.rows = rows('Received'); st.note = {who:'k', html:'<b>Purchasing</b> marked the samples for <b>Example Co.</b> as Received.', k:++noteK}; }
+    if(n >= 5){ st.rows = rows(i => i ? 'Not selected' : 'Selected'); st.view = 'item'; st.note = null; }
+    if(n >= 6){ st.theory.push(MATS[0].n); }
+    return st;
+  }
+
+  const sel = () => S.rows.find(r => r.s === 'Selected');
+  function step(){
+    if(!S.rows.length) return S.modal ? 1 : 0;
+    if(!S.rows.every(r => rank(r.s) >= 1)) return 2;
+    if(!S.rows.every(r => rank(r.s) >= 2)) return 3;
+    if(!sel()) return 4;
+    if(!S.theory.includes(sel().n)) return 5;
+    return 6;
+  }
+
+  function hint(){
+    const s = step();
+    if(s > cur && cur < STEPS.length - 1) return {t:'<b>Step ' + (cur + 1) + ' done.</b> Click Next to continue.', q:null, next:true, done:true};
+    return actionHint();
+  }
+  function actionHint(){
+    const s = step(), tab = v => ({t:'Open the <b>' + (v === 'item' ? 'Lip Oil – Example Co.' : 'Sample Material Requests') + '</b> tab', q:`[data-v="${v}"]`});
+    if(S.picker !== null && s >= 2 && s <= 4){ const want = ['Ordered','Received','Selected'][s-2]; return {t:'Pick <b>' + want + '</b>', q:`[data-set="${want}"]`}; }
+    if(s === 0) return S.view !== 'item' ? tab('item') : {t:'Open the <b>Samples</b> tab on the project', q:'#samplestab'};
+    if(s === 1) return {t:'Type each material and its link, or click <b>Use example</b>. Then <b>Send to Purchasing</b>.', q:'#send'};
+    if(s >= 2 && s <= 4){
+      if(S.view !== 'board') return tab('board');
+      const i = s === 4 ? S.rows.findIndex(r => r.s === 'Received') : S.rows.findIndex(r => rank(r.s) < s - 1);
+      const t = ['Purchasing was notified. Click a purple <b>Requested</b> status and set it to <b>Ordered</b>', 'Samples are in. Set each status to <b>Received</b>', 'The customer chose one. Set it to <b>Selected</b>'][s-2];
+      return {t, q:`[data-pick="${i}"]`};
+    }
+    if(s === 5) return S.view !== 'item' ? tab('item') : !S.modal ? {t:'Open the <b>Samples</b> tab', q:'#samplestab'} : {t:'Click <b>+ Add to formula record</b> next to ' + esc(sel().n), q:'.addth'};
+    return {t:'<b>Done.</b> Only ' + esc(sel().n) + ' went into the formula, and the customer portal shows no sample requests. Click any step to replay it.', q:null, done:true};
+  }
+
+  const wtabs = () => `<div class="wtabs"><button class="wtab${S.view==='item'?' on':''}" data-act="view" data-v="item">Lip Oil – Example Co.</button><button class="wtab${S.view==='board'?' on':''}" data-act="view" data-v="board">Sample Material Requests</button></div>`;
+  const top = (crumb, name, view) => `<div class="top"><div class="crumb">${crumb}</div><div class="bname">${name}</div><div class="views"><span class="on">${view}</span><span>Updates</span><span>Files</span></div></div>`;
+
+  function itemView(){
+    const done = sel() && S.theory.includes(sel().n);
+    const head = `<div class="top"><div class="crumb">R&amp;D PROJECTS › Example Co.</div><div class="bname">Lip Oil – Example Co.</div><div class="views"><button class="${S.modal ? '' : 'on'}" data-act="itab">Item details</button><button>Updates</button><button class="${S.modal ? 'on' : ''}" id="samplestab" data-act="open">Samples</button></div></div>`;
+    const theory = S.theory.map(x => `<span class="tchip${x !== 'Lip oil base' ? ' new' : ''}">${esc(x)}</span>`).join('');
+    if(!S.modal){
+      const chips = S.rows.length ? S.rows.map(r => `<span class="chipS" data-s="${esc(r.s)}">${esc(r.n)}</span>`).join('') : '<span class="empty">No sample requests yet</span>';
+      return head + `<div class="body"><div class="fields">
+        <div class="k">Formula status</div><div><span class="status" data-s="Theory" style="padding:4px 12px;border-radius:4px">In development</span></div>
+        <div class="k">Formula record</div><div>${theory}</div>
+        <div class="k">Orders</div><div><span class="lk">Order #1234</span></div>
+        <div class="k">Samples</div><div>${chips}</div></div></div>`;
+    }
+    const reqs = S.rows.length ? `<div class="reqs">${S.rows.map((r,i) => `<div class="req"><span class="nm">${esc(r.n)} <span class="ty">${esc(r.t)}</span></span><span class="chipS" data-s="${esc(r.s)}">${esc(r.s)}</span>${r.s === 'Selected' && !S.theory.includes(r.n) ? `<button class="addth" data-act="theory" data-i="${i}">+ Add to formula record</button>` : ''}</div>`).join('')}</div>` : '<span class="empty">No sample requests yet for this project.</span>';
+    const portal = done ? `<div class="portal${portalShown ? '' : ' anim'}"><div class="h">What the customer sees on the customer portal</div><ul><li>Development: In progress</li><li>Estimated completion: Jan 15</li></ul><div class="no">No sample requests shown</div></div>` : '';
+    portalShown = !!done;
+    return head + `<div class="body"><div class="ctx"><span>Example Co.</span><span class="lk">Order #1234</span><span>Formula record:</span>${theory}</div>
+      <div class="sec-h">Requests</div>${reqs}${S.rows.length ? '' : formView()}${portal}</div>`;
+  }
+
+  function formView(){
+    const rows = S.draft.map((m,i) => `<div class="frow"><input data-f="n" data-i="${i}" aria-label="Material name" placeholder="Material name" value="${esc(m.n)}"><input data-f="l" data-i="${i}" aria-label="Product link" placeholder="https://…" value="${esc(m.l)}"><select data-f="t" data-i="${i}" aria-label="Type">${TYPES.map(t => `<option value="${t}"${t === m.t ? ' selected' : ''}>${t || 'Type…'}</option>`).join('')}</select><button class="rm" data-act="rm" data-i="${i}" aria-label="Remove material">×</button></div>`).join('');
+    return `<div class="inform" aria-label="New sample request">
+      <h3>New request</h3><p class="small">Project and order are filled in for you</p>
+      <div class="frow fh"><span>Material name</span><span>Product link</span><span>Type (optional)</span><span></span></div>${rows}
+      <div style="display:flex;gap:16px;flex-wrap:wrap"><button class="linkbtn" data-act="addrow">+ Add another material</button><button class="linkbtn" data-act="example">Use example</button></div>
+      <div class="err" role="alert">${esc(S.err)}</div>
+      <div class="foot"><span></span><button class="btn" id="send" data-act="send">Send to Purchasing</button></div></div>`;
+  }
+
+  function rowHtml(r,i){ return `<tr data-r="${i}"${r.fresh ? ' class="in-row"' : ''}><td>${esc(r.n)}</td><td class="p"><span class="av l">P</span></td><td><button class="status${S.pop === i ? ' pop' : ''}" data-s="${esc(r.s)}" data-act="pick" data-pick="${i}">${esc(r.s)}</button></td><td class="c-type">${esc(r.t) || '–'}</td><td class="p"><a href="#" onclick="return false">${esc(host(r.l))}</a></td><td class="p c-proj"><span class="lk">Lip Oil</span></td><td class="p"><span class="av k">R</span></td></tr>`; }
+
+  function boardView(){
+    const body = S.rows.length ? S.rows.map(rowHtml).join('') : '<tr><td colspan="7" class="empty" style="font-weight:400">No requests yet. They show up here when the requester sends the form.</td></tr>';
+    const pick = S.picker !== null ? `<div class="pickwrap" data-act="closepick"><div class="picker" data-act="noop" role="dialog" aria-label="Change status"><div class="ph">Status · ${esc(S.rows[S.picker].n)}</div><div class="pgrid">${STATUSES.map(x => `<button class="status" data-s="${x}" data-act="set" data-set="${x}">${x}</button>`).join('')}</div></div></div>` : '';
+    return top('Workspace › Lab', 'Sample Material Requests', 'Main table') + `<div class="body"><div class="tbl">
+      <div class="gname">Example Co. – Order #1234</div>
+      <table><thead><tr><th style="text-align:left">Material</th><th>Owner</th><th style="width:130px">Status</th><th class="c-type">Type</th><th>Product link</th><th class="c-proj">R&amp;D project</th><th>Requested by</th></tr></thead>
+      <tbody>${body}<tr class="addrow"><td colspan="7">+ Add material</td></tr></tbody></table></div>${pick}</div>`;
+  }
+
+  function render(){
+    const h = hint();
+    const note = S.note ? `<div class="note${S.note.k !== shownNote ? ' anim' : ''}" data-act="closenote" title="Dismiss"><span class="av ${S.note.who}">${({k:'R',l:'P'})[S.note.who]}</span><div>${S.note.html}<div class="when">just now · click to dismiss</div></div></div>` : '';
+    main.innerHTML = wtabs() + `<div style="position:relative;flex:1;display:flex;flex-direction:column">` + (S.view === 'item' ? itemView() : boardView()) + note + `</div>` +
+      `<div class="hint${playing ? ' play' : h.done ? ' done' : ''}" role="status">${playing ? 'Showing step ' + (cur + 1) + '… click anywhere in the window to take over.' : h.t}${!playing && h.next ? ' <button class="btn" style="margin-left:8px;padding:5px 12px;min-height:0" data-act="next">Next ›</button>' : ''}</div>`;
+    if(S.note) shownNote = S.note.k;
+    if(!playing && h.q){ const el = main.querySelector(h.q); if(el) el.classList.add('hl'); }
+    S.rows.forEach(r => delete r.fresh); S.pop = null;
+    drawSteps();
+  }
+
+  function drawSteps(){
+    const last = STEPS.length - 1, doneHere = step() > cur;
+    stepsEl.innerHTML = STEPS.map((x,i) => { const done = i < cur || (i === cur && doneHere); return `<button class="st${i === cur ? ' on' : ''}${done ? ' done' : ''}" data-i="${i}" aria-current="${i === cur ? 'step' : 'false'}"><span class="n">${done ? '✓' : i + 1}</span><span><span class="t">${esc(x.t)}</span><span class="d">${esc(x.d)}</span><span class="act">${esc(x.a)}</span></span></button>`; }).join('') +
+      `<div class="ctrl"><button class="btn sec" id="back"${cur === 0 ? ' disabled' : ''}>‹ Back</button><button class="btn${doneHere && cur < last ? ' hl' : ''}" id="next"${cur === last ? ' disabled' : ''}>Next ›</button><div class="dots" aria-hidden="true">${STEPS.map((_,i) => `<span class="dot${i === cur ? ' on' : ''}"></span>`).join('')}</div></div>`;
+  }
+
+  function act(a, arg){
+    if(a === 'view'){ S.view = arg; S.picker = null; }
+    else if(a === 'open'){ S.modal = true; S.err = ''; if(!S.draft.length) S.draft = [{n:'',l:'',t:''}]; }
+    else if(a === 'itab'){ S.modal = false; }
+    else if(a === 'addrow'){ S.draft.push({n:'',l:'',t:''}); }
+    else if(a === 'rm'){ S.draft.splice(arg, 1); if(!S.draft.length) S.draft.push({n:'',l:'',t:''}); }
+    else if(a === 'example'){ S.draft = MATS.map(m => ({...m})); S.err = ''; }
+    else if(a === 'send'){
+      const list = S.draft.filter(m => m.n.trim() || m.l.trim()).map(m => ({...m, n:m.n.trim(), l: /^https?:\/\//i.test(m.l.trim()) ? m.l.trim() : 'https://' + m.l.trim()}));
+      if(!list.length || list.some(m => !m.n || !/^https?:\/\/[^\s/]+\.[^\s]+/i.test(m.l))){ S.err = 'Each material needs a name and a link to buy it.'; render(); return; }
+      S.rows.push(...list.map(m => ({...m, s:'Requested', fresh:true})));
+      S.draft = [{n:'',l:'',t:''}]; S.view = 'board';
+      S.note = {who:'l', html:'<b>The requester</b> asked for ' + list.length + (list.length === 1 ? ' sample' : ' samples') + ' for <b>Example Co.</b> You were assigned.', k:++noteK};
+    }
+    else if(a === 'pick'){ S.picker = arg; }
+    else if(a === 'closepick'){ S.picker = null; }
+    else if(a === 'set'){
+      const i = S.picker, r = S.rows[i]; S.picker = null; if(!r) return render();
+      r.s = arg; S.pop = i;
+      if(arg === 'Received') S.note = {who:'k', html:'<b>Purchasing</b> marked <b>' + esc(r.n) + '</b> as Received.', k:++noteK};
+      if(arg === 'Selected'){
+        S.rows.forEach((o,j) => { if(j !== i && (o.s === 'Selected' || o.s === 'Received')) o.s = 'Not selected'; });
+        S.note = {who:'k', html:'Customer picked <b>' + esc(r.n) + '</b>. The others were set to Not selected.', k:++noteK};
+      }
+    }
+    else if(a === 'theory'){ const r = S.rows[arg]; if(r && !S.theory.includes(r.n)) S.theory.push(r.n); S.note = null; }
+    else if(a === 'closenote'){ S.note = null; }
+    else if(a === 'next'){ goTo(cur + 1); return; }
+    render();
+  }
+
+  main.addEventListener('input', e => { const f = e.target.dataset.f; if(f){ S.draft[+e.target.dataset.i][f] = e.target.value; } });
+  main.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]'); if(!el || el.dataset.act === 'noop') return;
+    const a = el.dataset.act;
+    if(a === 'closepick' && el !== e.target) return;
+    act(a, a === 'view' ? el.dataset.v : a === 'set' ? el.dataset.set : el.dataset.pick !== undefined ? +el.dataset.pick : el.dataset.i !== undefined ? +el.dataset.i : undefined);
+  });
+  const takeOver = e => { if(playing){ token++; playing = false; render(); } };
+  main.addEventListener('pointerdown', takeOver);
+  main.addEventListener('keydown', takeOver);
+  stepsEl.addEventListener('pointerdown', takeOver);
+  stepsEl.addEventListener('click', e => {
+    const st = e.target.closest('.st');
+    if(st) return goTo(+st.dataset.i);
+    if(e.target.closest('#back')) return goTo(cur - 1);
+    if(e.target.closest('#next')) return goTo(cur + 1);
+  });
+
+  function flash(q){ const el = main.querySelector(q); if(!el) return; el.classList.remove('tap'); void el.offsetWidth; el.classList.add('tap'); }
+  function goTo(n){
+    cur = Math.max(0, Math.min(STEPS.length - 1, n));
+    S = buildState(cur); portalShown = false;
+    play(cur);
+  }
+  async function play(k){
+    const my = ++token; playing = true;
+    const w = ms => new Promise((res, rej) => setTimeout(() => my === token ? res() : rej('stop'), reduced ? 0 : ms));
+    try {
+      render(); await w(800);
+      while(step() === k){
+        const s = k;
+        if(s === 0){ if(S.view !== 'item'){ act('view', 'item'); await w(700); } flash('#samplestab'); await w(600); act('open'); await w(300); }
+        else if(s === 1){
+          if(!S.modal){ act('open'); await w(400); }
+          S.draft = MATS.map(() => ({n:'',l:'',t:''})); render();
+          for(let i = 0; i < MATS.length; i++){
+            for(const f of ['n','l']){ const el = main.querySelector(`[data-f="${f}"][data-i="${i}"]`); const txt = MATS[i][f];
+              for(let c = 2; c <= txt.length + 1 && !reduced; c += 2){ el.value = txt.slice(0, c); await w(20); }
+              el.value = txt; S.draft[i][f] = txt; }
+            const se = main.querySelector(`[data-f="t"][data-i="${i}"]`); se.value = MATS[i].t; S.draft[i].t = MATS[i].t; await w(150);
+          }
+          await w(300); flash('#send'); await w(500); act('send'); await w(300);
+        }
+        else if(s <= 4){
+          if(S.view !== 'board'){ act('view', 'board'); await w(700); }
+          const want = ['Ordered','Received','Selected'][s-2];
+          const i = s === 4 ? S.rows.findIndex(r => r.s === 'Received') : S.rows.findIndex(r => rank(r.s) < s - 1);
+          if(i < 0) break;
+          flash(`[data-pick="${i}"]`); await w(400); act('pick', i); await w(650); flash(`[data-set="${want}"]`); await w(350); act('set', want); await w(650);
+        }
+        else { if(S.view !== 'item'){ act('view', 'item'); await w(1000); } if(!S.modal){ act('open'); await w(600); } flash('.addth'); await w(600); act('theory', S.rows.indexOf(sel())); await w(300); }
+      }
+      playing = false; render();
+    } catch(e) {}
+  }
+
+  if(reduced){ S = buildState(0); render(); } else goTo(0);
+}
+</script>
+
+</body>
+</html>
